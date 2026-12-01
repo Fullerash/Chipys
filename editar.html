@@ -442,18 +442,47 @@
     }
 
     // Carga de Datos
+    // Carga de Datos Blindada
     async function cargarDatosCatalogo() {
       const container = document.getElementById('content-container');
       try {
-        const res = await fetch(`${NPOINT_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error("No se pudo obtener la información");
-        menuData = await res.json();
+        const res = await fetch(`${NPOINT_URL}?t=${Date.now()}`, {
+          cache: 'no-store'
+        });
+
+        if (!res.ok) {
+          throw new Error(`Servidor respondió con estado ${res.status}`);
+        }
+
+        const datos = await res.json();
+
+        // Verificar que lo recibido sea una lista válida
+        if (Array.isArray(datos)) {
+          menuData = datos;
+        } else if (datos && typeof datos === 'object' && Object.keys(datos).length === 0) {
+          // Si el bin de npoint está nuevo y vacío ({})
+          menuData = [];
+          container.innerHTML = `
+            <div style="background:var(--bg-card); border:1px solid var(--brand-accent); padding:24px; border-radius:var(--radius-md); text-align:center;">
+              <p style="margin-bottom:12px;">El almacenamiento en la nube está vacío.</p>
+              <button type="button" class="btn btn-primary" onclick="cargarPlantillaInicial()">
+                📥 Cargar Categorías Base de Chippys
+              </button>
+            </div>
+          `;
+          return;
+        } else {
+          throw new Error("El formato recibido de npoint.io no es una lista de categorías.");
+        }
+
         renderizarPestanas();
         renderizarListaProductos();
       } catch (err) {
+        console.error("Error detallado en backoffice:", err);
         container.innerHTML = `
           <div style="background:var(--danger-bg); border:1px solid var(--danger); padding:20px; border-radius:var(--radius-md); text-align:center;">
-            <b>Error de sincronización:</b> No se pudieron obtener los datos de la carta.
+            <b>Error de sincronización:</b> ${err.message}<br><br>
+            <button type="button" class="btn btn-ghost" onclick="cargarDatosCatalogo()">🔄 Reintentar</button>
           </div>
         `;
       }
