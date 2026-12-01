@@ -58,10 +58,17 @@
       color: var(--text-muted);
       font-weight: 500;
       letter-spacing: 1px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
-    /* Badge de Estado del Local */
+    /* Badges del Header */
+    .header-badges {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
     .status-badge {
       display: inline-flex;
       align-items: center;
@@ -83,6 +90,24 @@
       background: rgba(230, 57, 70, 0.15);
       color: #ff4d5a;
       border-color: rgba(230, 57, 70, 0.3);
+    }
+    .loyalty-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: rgba(255, 183, 3, 0.15);
+      color: var(--accent-yellow);
+      border: 1px solid rgba(255, 183, 3, 0.35);
+      transition: all 0.2s;
+    }
+    .loyalty-badge:hover {
+      background: rgba(255, 183, 3, 0.25);
+      transform: translateY(-1px);
     }
 
     /* Categorías Stickys */
@@ -573,6 +598,65 @@
       font-weight: 700;
     }
 
+    /* Diseño visual de la Tarjeta de Timbres */
+    .loyalty-card-preview {
+      background: linear-gradient(135deg, #1f2128 0%, #141519 100%);
+      border: 1px solid var(--accent-yellow);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+    .stamps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 14px 0 8px;
+    }
+    .stamp-circle {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 2px dashed var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text-dim);
+      background: rgba(255,255,255,0.02);
+    }
+    .stamp-circle.gift {
+      border-style: solid;
+      border-color: var(--accent-yellow);
+      color: var(--accent-yellow);
+      background: rgba(255, 183, 3, 0.12);
+      font-size: 1.1rem;
+    }
+    .rules-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    .rules-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--text-white);
+      background: var(--bg-card-alt);
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+    .rule-icon {
+      color: var(--accent-yellow);
+      font-size: 1rem;
+      line-height: 1.2;
+    }
+
     /* Resumen de total */
     .total-row {
       display: flex;
@@ -592,9 +676,15 @@
   <header>
     <div class="brand-title">CHIPPYS</div>
     <div class="brand-subtitle">BURGER • SANDWICHERÍA • COMPLETERÍA</div>
-    <div id="status-badge" class="status-badge" onclick="toggleScheduleModal(true)">
-      <span id="status-dot">●</span>
-      <span id="status-text">Cargando horario...</span>
+    <div class="header-badges">
+      <div id="status-badge" class="status-badge" onclick="toggleScheduleModal(true)">
+        <span id="status-dot">●</span>
+        <span id="status-text">Cargando horario...</span>
+      </div>
+      <div class="loyalty-badge" onclick="toggleLoyaltyModal(true)">
+        <span>🎟️</span>
+        <span>Tarjeta de Timbres</span>
+      </div>
     </div>
   </header>
 
@@ -629,7 +719,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3 class="modal-title">🧇 Personaliza tu Waffle</h3>
-        <button class="modal-close" onclick="toggleWaffleModal(false)">&times;</button>
+        <button class="modal-close" onclick="toggleWaffleModal(false)">×</button>
       </div>
 
       <div class="cart-items-list" style="margin-bottom: 10px;">
@@ -680,7 +770,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3 class="modal-title">🍨 Personaliza tu Copa Helada</h3>
-        <button class="modal-close" onclick="toggleCopaModal(false)">&times;</button>
+        <button class="modal-close" onclick="toggleCopaModal(false)">×</button>
       </div>
 
       <div class="cart-items-list" style="margin-bottom: 10px;">
@@ -731,7 +821,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3 class="modal-title">Tu Pedido</h3>
-        <button class="modal-close" onclick="toggleModal(false)">&times;</button>
+        <button class="modal-close" onclick="toggleModal(false)">×</button>
       </div>
 
       <div class="cart-items-list" id="cart-list"></div>
@@ -807,7 +897,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3 class="modal-title">🕒 Horarios de Chippys</h3>
-        <button class="modal-close" onclick="toggleScheduleModal(false)">&times;</button>
+        <button class="modal-close" onclick="toggleScheduleModal(false)">×</button>
       </div>
 
       <div style="padding: 10px 0; overflow-y: auto;" id="schedule-list"></div>
@@ -822,13 +912,77 @@
     </div>
   </div>
 
+  <!-- Modal Tarjeta de Timbres / Fidelidad -->
+  <div class="modal-overlay" id="loyalty-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">🎟️ Tarjeta de Timbres Chippys</h3>
+        <button class="modal-close" onclick="toggleLoyaltyModal(false)">×</button>
+      </div>
+
+      <div style="overflow-y: auto; padding-right: 4px;">
+        <!-- Tarjeta visual ilustrativa -->
+        <div class="loyalty-card-preview">
+          <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--accent-orange); font-weight: 700;">
+            Programa de Clientes Frecuentes
+          </div>
+          <div style="font-family: 'Montserrat'; font-weight: 800; font-size: 1.05rem; margin-top: 2px;">
+            ¡Junta 8 timbres y elige tu premio!
+          </div>
+          
+          <div class="stamps-grid">
+            <div class="stamp-circle">1</div>
+            <div class="stamp-circle">2</div>
+            <div class="stamp-circle">3</div>
+            <div class="stamp-circle">4</div>
+            <div class="stamp-circle">5</div>
+            <div class="stamp-circle">6</div>
+            <div class="stamp-circle">7</div>
+            <div class="stamp-circle gift">🎁</div>
+          </div>
+        </div>
+
+        <!-- Bases y condiciones -->
+        <div style="font-size: 0.78rem; font-weight: 700; color: var(--accent-yellow); text-transform: uppercase; margin-bottom: 8px;">
+          Bases y Condiciones:
+        </div>
+        <ul class="rules-list">
+          <li>
+            <span class="rule-icon">🍔</span>
+            <span><strong>1 timbre</strong> por cada compra superior a <strong>$12.000</strong>.</span>
+          </li>
+          <li>
+            <span class="rule-icon">🧾</span>
+            <span>Se entrega <strong>1 timbre por boleta</strong>.</span>
+          </li>
+          <li>
+            <span class="rule-icon">📅</span>
+            <span>Máximo <strong>1 timbre diario</strong> por cliente.</span>
+          </li>
+          <li>
+            <span class="rule-icon">🏬</span>
+            <span>Válido <strong>exclusivamente para compras presenciales</strong> en el local (no aplica para delivery).</span>
+          </li>
+          <li>
+            <span class="rule-icon">🎁</span>
+            <span>Al juntar <strong>8 timbres</strong> puedes canjear <strong>1 producto gratis del menú</strong>, ¡independiente de su valor!</span>
+          </li>
+        </ul>
+      </div>
+
+      <button class="btn-add" style="margin-top: 10px;" onclick="toggleLoyaltyModal(false)">
+        ¡Entendido!
+      </button>
+    </div>
+  </div>
+
   <script>
     // ==========================================
     // CONFIGURACIÓN GENERAL Y TELÉFONO
     // ==========================================
     const TELEFONO_WHATSAPP = "56941971256"; 
     const PRECIO_COMBO = 2700;
-    const PRECIO_AGRANDAR_SMASH = 2500; // 1 carne extra smash
+    const PRECIO_AGRANDAR_SMASH = 2500;
     const RECARGO_EMPAQUE_WAFFLE = 200;
     const OPCIONES_BEBIDA_COMBO = ["Coca Zero", "Coca Normal", "Fanta", "Sprite"];
 
@@ -1016,14 +1170,11 @@
     ];
 
     // ==========================================
-    // SISTEMA DE CONTROL DE HORARIOS
-    // ==========================================
-    // ==========================================
     // SISTEMA DE CONTROL DE HORARIOS (CON TRASNOCHE)
     // ==========================================
     function comprobarHorario() {
       const ahora = new Date();
-      const diaActual = ahora.getDay(); // 0 = Domingo, 1 = Lunes, ..., 6 = Sábado
+      const diaActual = ahora.getDay();
       const minutosActuales = ahora.getHours() * 60 + ahora.getMinutes();
 
       let abierto = false;
@@ -1038,14 +1189,11 @@
           const minDesde = hD * 60 + mD;
           const minHasta = hH * 60 + mH;
 
-          // Turno normal (mismo día)
           if (minHasta > minDesde) {
             if (minutosActuales >= minDesde && minutosActuales <= minHasta) {
               abierto = true;
             }
-          } 
-          // Turno que cruza la medianoche (ej: abre a las 12:00 y cierra a las 01:00)
-          else if (minHasta < minDesde) {
+          } else if (minHasta < minDesde) {
             if (minutosActuales >= minDesde) {
               abierto = true;
             }
@@ -1066,7 +1214,6 @@
             const minDesde = hD * 60 + mD;
             const minHasta = hH * 60 + mH;
 
-            // Si el turno de ayer cruzaba la medianoche y estamos antes de su hora de cierre matutina
             if (minHasta < minDesde) {
               if (minutosActuales <= minHasta) {
                 abierto = true;
@@ -1122,6 +1269,11 @@
       const modal = document.getElementById('schedule-modal');
       modal.classList.toggle('open', show);
       if (show) renderScheduleList();
+    }
+
+    function toggleLoyaltyModal(show) {
+      const modal = document.getElementById('loyalty-modal');
+      modal.classList.toggle('open', show);
     }
 
     function renderScheduleList() {
