@@ -84,6 +84,39 @@
     .btn-danger-ghost { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(239,68,68,0.25); }
     .btn-danger-ghost:hover { background: var(--danger); color: #fff; }
 
+    /* Subida de imagen */
+    .img-upload-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .img-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+    }
+    .btn-upload {
+      background: var(--bg-card);
+      border: 1px dashed var(--brand-accent);
+      color: var(--brand-accent);
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .btn-upload:hover {
+      background: rgba(255, 183, 3, 0.12);
+    }
+
     /* Top Navbar */
     header {
       background: rgba(20, 22, 29, 0.88);
@@ -301,8 +334,15 @@
       </div>
 
       <div>
-        <label style="font-size:0.75rem; color:var(--text-muted); font-weight:700; display:block; margin-bottom:4px;">RUTA DE IMAGEN (OPCIONAL)</label>
-        <input type="text" id="new-item-img" class="input-field" placeholder="img/ejemplo.jpeg">
+        <label style="font-size:0.75rem; color:var(--text-muted); font-weight:700; display:block; margin-bottom:6px;">FOTO DEL PRODUCTO (OPCIONAL)</label>
+        <div class="img-upload-group">
+          <img id="modal-img-preview" class="img-thumb" style="display:none;" alt="Vista previa">
+          <label class="btn-upload">
+            <span class="upload-text">📷 Seleccionar o Tomar Foto</span>
+            <input type="file" accept="image/*" style="display:none;" onchange="subirImagenCloudinary(this, null, true)">
+          </label>
+          <input type="hidden" id="new-item-img">
+        </div>
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
@@ -318,8 +358,55 @@
     const ADMIN_PIN = "231721";
     const NPOINT_URL = "https://api.npoint.io/3b2ace171723868f5708";
 
+    // ==========================================
+    // CONFIGURACIÓN DE CLOUDINARY (FOTOS)
+    // ==========================================
+    const CLOUDINARY_CLOUD_NAME = "TU_CLOUD_NAME_AQUI"; // <-- Pega aquí tu Cloud Name
+    const CLOUDINARY_UPLOAD_PRESET = "chippys_menu";   // <-- Nombre de tu preset Unsigned
+
     let menuData = [];
     let categoriaSeleccionada = "todas";
+
+    // Subida directa de imágenes a Cloudinary
+    async function subirImagenCloudinary(fileInput, prodId, isModal = false) {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const btnLabel = fileInput.parentElement.querySelector('.upload-text');
+      const originalText = btnLabel.innerText;
+      btnLabel.innerText = "⏳ Subiendo foto...";
+
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+
+      try {
+        const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || "Error al subir la foto");
+
+        // Optimización automática para carga rápida en teléfonos
+        const urlOptimizada = data.secure_url.replace('/upload/', '/upload/f_auto,q_auto,w_800/');
+
+        if (isModal) {
+          document.getElementById('new-item-img').value = urlOptimizada;
+          document.getElementById('modal-img-preview').src = urlOptimizada;
+          document.getElementById('modal-img-preview').style.display = 'block';
+        } else {
+          mutarTexto(prodId, 'img', urlOptimizada);
+          renderizarListaProductos();
+        }
+      } catch (err) {
+        alert(`No se pudo subir la imagen:\n${err.message}\n\nRevisa que tu Cloud Name y Preset Unsigned estén bien configurados.`);
+      } finally {
+        btnLabel.innerText = originalText;
+        fileInput.value = '';
+      }
+    }
 
     // Sesión
     function inicializarSeguridad() {
@@ -567,7 +654,14 @@
               <textarea class="input-field" style="resize:vertical; height:45px;" placeholder="Descripción e ingredientes..." oninput="mutarTexto(${p.id}, 'desc', this.value)">${p.desc || ''}</textarea>
 
               <div class="prod-footer-row">
-                <input type="text" class="input-field" style="max-width:300px; font-size:0.78rem;" value="${p.img || ''}" placeholder="Ruta imagen: img/foto.jpeg" oninput="mutarTexto(${p.id}, 'img', this.value)">
+                <div class="img-upload-group">
+                  ${p.img ? `<img src="${p.img}" class="img-thumb" alt="Foto">` : `<div class="img-thumb" style="display:flex;align-items:center;justify-content:center;font-size:0.68rem;color:var(--text-muted);text-align:center;">Sin foto</div>`}
+                  <label class="btn-upload">
+                    <span class="upload-text">📷 ${p.img ? 'Cambiar Foto' : 'Subir Foto'}</span>
+                    <input type="file" accept="image/*" style="display:none;" onchange="subirImagenCloudinary(this, ${p.id}, false)">
+                  </label>
+                  ${p.img ? `<button type="button" class="btn btn-ghost" style="padding:5px 8px; font-size:0.72rem;" onclick="mutarTexto(${p.id}, 'img', ''); renderizarListaProductos();" title="Quitar foto">✕</button>` : ''}
+                </div>
                 
                 <div style="display:flex; align-items:center; gap:8px;">
                   <div class="scheme-badge">
@@ -623,6 +717,7 @@
       document.getElementById('new-item-name').value = '';
       document.getElementById('new-item-desc').value = '';
       document.getElementById('new-item-img').value = '';
+      document.getElementById('modal-img-preview').style.display = 'none';
 
       const previewBox = document.getElementById('new-item-price-preview');
 
